@@ -1,0 +1,39 @@
+app_name: "MyApp MCP — Basic Auth example"
+
+auth_modes:
+  basic:
+    enabled: true
+    endpoint: https://myapp.com/api/auth/login
+    method: POST
+    response_mapping:
+      user_id: $.user.id
+      email:   $.user.email
+    rbac_endpoint:
+      url: https://myapp.com/api/rbac/roles
+      method: GET
+      response_mapping:
+        roles: $.roles
+    security:
+      rate_limit: 5/minute/ip
+      https_only: false        # set true in production
+      clear_credentials_after_call: true
+
+authorization:
+  rbac:
+    source: app_endpoint
+    endpoint: https://myapp.com/api/rbac/roles
+    cache_ttl: 300
+    invalidation_webhook: /mcp-auth/invalidate-roles
+    tool_permissions:
+      view_*:   ["viewer", "editor", "admin"]
+      update_*: ["editor", "admin"]
+      delete_*: ["admin"]
+      "*":      ["admin"]
+
+cache:
+  token_ttl: 300
+  role_ttl:  300
+
+security:
+  https_only: false   # set true in production
+  rate_limit: 10/minute/ip

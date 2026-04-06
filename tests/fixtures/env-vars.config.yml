@@ -1,0 +1,14 @@
+app_name: "Test App — Env Vars"
+
+auth_modes:
+  jwt:
+    enabled: true
+    jwks_uri: https://${TEST_APP_HOST}/.well-known/jwks.json
+    issuer: https://${TEST_APP_HOST}
+    audience: ${TEST_AUDIENCE}
+    identity:
+      user_id: $.sub
+      email: $.email
+
+security:
+  https_only: false

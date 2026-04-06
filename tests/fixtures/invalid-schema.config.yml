@@ -1,0 +1,10 @@
+app_name: "Bad Config"
+
+auth_modes:
+  jwt:
+    enabled: true
+    jwks_uri: "not-a-valid-url"
+    issuer: https://test.example.com
+    identity:
+      user_id: $.sub
+      email: $.email

@@ -1,0 +1,26 @@
+app_name: "MyApp MCP — API Key example"
+
+auth_modes:
+  api_key:
+    enabled: true
+    header: X-API-Key
+    verify_endpoint: https://myapp.com/api/keys/verify
+    response_mapping:
+      user_id: $.service_account.id
+      scopes:  $.service_account.scopes
+      active:  $.active
+
+authorization:
+  rbac:
+    source: inline
+    tool_permissions:
+      view_*:   ["reports:read"]
+      export_*: ["reports:export"]
+      admin_*:  ["admin:write"]
+      "*":      ["admin:write"]
+
+cache:
+  token_ttl: 300
+
+security:
+  https_only: false   # set true in production

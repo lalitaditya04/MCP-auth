@@ -1,0 +1,32 @@
+app_name: "Test App — Basic Auth"
+
+auth_modes:
+  basic:
+    enabled: true
+    endpoint: https://test.example.com/api/auth/login
+    method: POST
+    response_mapping:
+      user_id: $.user.id
+      email: $.user.email
+    rbac_endpoint:
+      url: https://test.example.com/api/rbac/roles
+      method: GET
+      response_mapping:
+        roles: $.roles
+    security:
+      https_only: false
+      clear_credentials_after_call: true
+
+authorization:
+  rbac:
+    source: inline
+    tool_permissions:
+      get_item:    ["viewer", "admin"]
+      delete_item: ["admin"]
+      "*":         ["admin"]
+
+cache:
+  token_ttl: 300
+
+security:
+  https_only: false

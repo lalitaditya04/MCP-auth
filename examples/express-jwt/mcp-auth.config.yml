@@ -1,0 +1,30 @@
+app_name: "MyApp MCP — JWT example"
+
+auth_modes:
+  jwt:
+    enabled: true
+    jwks_uri: https://myapp.com/.well-known/jwks.json
+    issuer:   https://myapp.com
+    audience: myapp-api
+    identity:
+      user_id: $.sub
+      email:   $.email
+      roles:   $.roles
+
+authorization:
+  rbac:
+    source: inline
+    tool_permissions:
+      get_invoice:    ["viewer", "accountant", "admin"]
+      list_invoices:  ["viewer", "accountant", "admin"]
+      update_invoice: ["accountant", "admin"]
+      delete_invoice: ["admin"]
+      "*":            ["admin"]
+
+cache:
+  token_ttl: 300
+  role_ttl:  300
+
+security:
+  https_only: false   # set true in production
+  rate_limit: 10/minute/ip

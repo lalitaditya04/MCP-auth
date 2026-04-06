@@ -1,0 +1,122 @@
+# mcp-auth.config.example.yml
+# Full unified config reference — copy and adapt for your app.
+# MCP Auth auto-detects which mode to use per request based on what credentials are present.
+
+app_name: "MyApp MCP"
+
+# ─── Authentication modes ─────────────────────────────────────────────────────
+
+auth_modes:
+
+  # Scenario A — Username + Password
+  basic:
+    enabled: true
+    endpoint: https://myapp.com/api/auth/login
+    method: POST
+    response_mapping:
+      user_id: $.user.id
+      email:   $.user.email
+    security:
+      rate_limit: 5/minute/ip
+      https_only: true
+      clear_credentials_after_call: true
+
+  # Scenario C — Existing App JWT
+  jwt:
+    enabled: true
+    jwks_uri: https://myapp.com/.well-known/jwks.json
+    issuer:   https://myapp.com
+    audience: myapp-api
+    identity:
+      user_id: $.sub
+      email:   $.email
+      roles:   $.roles    # omit if roles come from rbac endpoint instead
+
+  # Scenario D — API Key
+  api_key:
+    enabled: true
+    header: X-API-Key
+    verify_endpoint: https://myapp.com/api/keys/verify
+    response_mapping:
+      user_id: $.service_account.id
+      scopes:  $.service_account.scopes
+      active:  $.active
+
+  # Scenario E — MCP-to-MCP Service Account (not in initial scope, reserved)
+  service:
+    enabled: false
+    allowed_callers:
+      - "mcp-reports"
+      - "mcp-notifications"
+    token_endpoint: https://myapp.com/api/oauth/token
+
+# ─── Authorization ─────────────────────────────────────────────────────────────
+
+authorization:
+
+  rbac:
+    source: app_endpoint              # "inline" | "app_endpoint"
+    endpoint: https://myapp.com/api/rbac/roles
+    cache_ttl: 300
+    invalidation_webhook: /mcp-auth/invalidate-roles
+
+    # Wildcard tool matching — first match wins
+    tool_permissions:
+      view_*:    ["viewer", "editor", "admin"]
+      update_*:  ["editor", "admin"]
+      delete_*:  ["admin"]
+      approve_*: ["approver", "admin"]
+      report_*:  ["analyst", "admin"]
+      "*":       ["admin"]
+
+  abac:
+    source: app_endpoint
+    endpoint: https://myapp.com/api/abac/check-permission
+    apply_to_tools:
+      - "approve_*"
+      - "update_employee"
+      - "delete_invoice"
+      - "view_salary"
+    resource_extraction:
+      approve_po:
+        resource_type: purchase_order
+        resource_id:   params.po_id
+        action:        approve
+      update_employee:
+        resource_type: employee
+        resource_id:   params.employee_id
+        action:        write
+      delete_invoice:
+        resource_type: invoice
+        resource_id:   params.invoice_id
+        action:        delete
+    cache:
+      reads:  30    # seconds — safe for read operations
+      writes: 0     # NEVER cache write/approve/delete decisions
+
+  delegation:
+    hook: ./hooks/authorize.js
+    apply_to_tools:
+      - "approve_purchase_order"
+      - "override_system_config"
+      - "bulk_delete_records"
+
+# ─── Cache ─────────────────────────────────────────────────────────────────────
+
+cache:
+  token_ttl:          300   # seconds
+  role_ttl:           300
+  abac_read_ttl:      30
+  abac_write_ttl:     0
+  never_cache_writes: true
+
+# ─── Security ──────────────────────────────────────────────────────────────────
+
+security:
+  https_only:                  true
+  rate_limit:                  10/minute/ip
+  clear_credentials_after_use: true
+  never_log:
+    - credentials.password
+    - vault.secret
+    - api_key

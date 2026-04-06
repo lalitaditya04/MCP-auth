@@ -1,0 +1,20 @@
+app_name: "Test App — API Key"
+
+auth_modes:
+  api_key:
+    enabled: true
+    header: X-API-Key
+    verify_endpoint: https://test.example.com/api/keys/verify
+    response_mapping:
+      user_id: $.service_account.id
+      scopes: $.service_account.scopes
+      active: $.active
+
+# No inline RBAC for API keys — service accounts are authorized by their scopes,
+# not roles. The app's verify endpoint controls access at key-creation time.
+
+cache:
+  token_ttl: 300
+
+security:
+  https_only: false

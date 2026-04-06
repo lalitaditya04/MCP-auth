@@ -1,0 +1,28 @@
+app_name: "Test App"
+
+auth_modes:
+  jwt:
+    enabled: true
+    jwks_uri: https://test.example.com/.well-known/jwks.json
+    issuer: https://test.example.com
+    audience: test-api
+    identity:
+      user_id: $.sub
+      email: $.email
+      roles: $.roles
+
+authorization:
+  rbac:
+    source: inline
+    tool_permissions:
+      get_item:    ["viewer", "admin"]
+      update_item: ["editor", "admin"]
+      delete_item: ["admin"]
+      "*":         ["admin"]
+
+cache:
+  token_ttl: 300
+  role_ttl: 300
+
+security:
+  https_only: false
